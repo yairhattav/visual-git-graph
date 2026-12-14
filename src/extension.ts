@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import {
 	findRepository,
 	readCommitDetail,
+	readCommitFileDiff,
 	readCommits,
 	readHeadLabel,
 	UserFacingError,
@@ -101,7 +102,7 @@ async function handleMessage(panel: vscode.WebviewPanel, message: unknown): Prom
 		return;
 	}
 
-	const data = message as { type?: unknown; hash?: unknown; message?: unknown };
+	const data = message as { type?: unknown; hash?: unknown; message?: unknown; path?: unknown };
 	if (typeof data.type !== 'string') {
 		return;
 	}
@@ -134,6 +135,39 @@ async function handleMessage(panel: vscode.WebviewPanel, message: unknown): Prom
 			const message = toMessage(error);
 			log(`Commit details failed for ${data.hash}: ${message}`);
 			await panel.webview.postMessage({ type: 'error', message });
+		}
+		return;
+	}
+
+	if (data.type === 'getFileDiff') {
+		if (typeof data.hash !== 'string' || typeof data.path !== 'string') {
+			return;
+		}
+		try {
+			if (!currentRepoPath) {
+				throw new UserFacingError('Open a Git repository before selecting a commit.');
+			}
+			const diff = await readCommitFileDiff(currentRepoPath, data.hash, data.path);
+			await panel.webview.postMessage({ type: 'fileDiff', hash: data.hash, path: data.path, diff });
+		} catch (error) {
+			const message = toMessage(error);
+			log(`File diff failed for ${data.hash} ${data.path}: ${message}`);
+			await panel.webview.postMessage({ type: 'fileDiff', hash: data.hash, path: data.path, diff: '', error: message });
+		}
+		return;
+	}
+
+	if (data.type === 'copyHash') {
+		if (typeof data.hash !== 'string') {
+			return;
+		}
+		try {
+			await vscode.env.clipboard.writeText(data.hash);
+			await panel.webview.postMessage({ type: 'copyHashResult', hash: data.hash, ok: true });
+		} catch (error) {
+			const message = toMessage(error);
+			log(`Copy hash failed: ${message}`);
+			await panel.webview.postMessage({ type: 'copyHashResult', hash: data.hash, ok: false, message });
 		}
 		return;
 	}

@@ -104,12 +104,16 @@ export function getWebviewHtml(webview: vscode.Webview, data: WebviewData): stri
 		}
 
 		button {
-			border: 0;
+			border: 1px solid transparent;
 			border-radius: 2px;
-			padding: 6px 12px;
+			padding: 4px 10px;
 			background: var(--vscode-button-background);
 			color: var(--vscode-button-foreground);
 			cursor: pointer;
+			font: inherit;
+			font-size: 12px;
+			line-height: 20px;
+			min-height: 28px;
 		}
 
 		button:hover {
@@ -119,6 +123,101 @@ export function getWebviewHtml(webview: vscode.Webview, data: WebviewData): stri
 		button:disabled {
 			opacity: 0.6;
 			cursor: default;
+		}
+
+		.btn-subtle {
+			padding: 4px 10px;
+			background: var(--vscode-button-secondaryBackground, transparent);
+			color: var(--vscode-button-secondaryForeground, var(--vscode-foreground));
+			border: 1px solid var(--vscode-button-border, var(--vscode-panel-border));
+			font-size: 12px;
+			line-height: 20px;
+			min-height: 28px;
+			white-space: nowrap;
+		}
+
+		.btn-subtle:hover {
+			background: var(--vscode-button-secondaryHoverBackground, var(--vscode-toolbar-hoverBackground, var(--vscode-list-hoverBackground)));
+		}
+
+		.btn-icon {
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
+			padding: 4px 10px;
+			background: var(--vscode-button-secondaryBackground, transparent);
+			color: var(--vscode-button-secondaryForeground, var(--vscode-foreground));
+			border: 1px solid var(--vscode-button-border, var(--vscode-panel-border));
+			font-size: 12px;
+			line-height: 20px;
+			min-height: 28px;
+			white-space: nowrap;
+		}
+
+		.btn-icon:hover {
+			background: var(--vscode-button-secondaryHoverBackground, var(--vscode-toolbar-hoverBackground, var(--vscode-list-hoverBackground)));
+		}
+
+		.btn-icon svg {
+			width: 14px;
+			height: 14px;
+			fill: currentColor;
+			flex: 0 0 auto;
+		}
+
+		.toolbar {
+			display: flex;
+			gap: 8px;
+			align-items: center;
+			padding: 8px 16px;
+			border-bottom: 1px solid var(--vscode-panel-border);
+			background: var(--vscode-panel-background);
+			flex-wrap: wrap;
+		}
+
+		.toolbar-status {
+			display: flex;
+			gap: 8px;
+			align-items: center;
+			padding: 6px 16px;
+			border-bottom: 1px solid var(--vscode-panel-border);
+			background: var(--vscode-panel-background);
+			min-height: 32px;
+		}
+
+		.toolbar-input,
+		.toolbar-select {
+			min-height: 28px;
+			padding: 4px 8px;
+			border: 1px solid var(--vscode-input-border, var(--vscode-panel-border));
+			background: var(--vscode-input-background);
+			color: var(--vscode-input-foreground);
+			font: inherit;
+			font-size: 12px;
+			line-height: 18px;
+			border-radius: 2px;
+			outline: none;
+		}
+
+		.toolbar-input::placeholder {
+			color: var(--vscode-input-placeholderForeground);
+		}
+
+		.toolbar-input:focus,
+		.toolbar-select:focus {
+			border-color: var(--vscode-focusBorder);
+		}
+
+		.toolbar-input {
+			flex: 1 1 220px;
+			min-width: 0;
+		}
+
+		.toolbar-select {
+			flex: 0 1 180px;
+			min-width: 140px;
+			background: var(--vscode-dropdown-background, var(--vscode-input-background));
+			color: var(--vscode-dropdown-foreground, var(--vscode-input-foreground));
 		}
 
 		.layout {
@@ -280,15 +379,99 @@ export function getWebviewHtml(webview: vscode.Webview, data: WebviewData): stri
 		}
 
 		.file-list li {
-			display: flex;
-			gap: 8px;
-			padding: 3px 0;
-			word-break: break-all;
+			padding: 0;
+		}
+
+		.file-link {
+			all: unset;
+			cursor: pointer;
+			display: grid;
+			grid-template-columns: 42px minmax(0, 1fr) auto;
+			gap: 10px;
+			align-items: baseline;
+			width: 100%;
+			padding: 6px 0;
+			border-bottom: 1px solid var(--vscode-panel-border);
+		}
+
+		.file-link:hover {
+			background: var(--vscode-list-hoverBackground);
+		}
+
+		.file-link:focus-visible,
+		.parent-link:focus-visible,
+		.btn-subtle:focus-visible,
+		.btn-icon:focus-visible {
+			outline: 1px solid var(--vscode-focusBorder);
+			outline-offset: 1px;
 		}
 
 		.file-status {
-			min-width: 42px;
 			color: var(--vscode-charts-blue);
+			font-weight: 600;
+		}
+
+		.file-path {
+			min-width: 0;
+			overflow-wrap: anywhere;
+		}
+
+		.file-stats {
+			opacity: 0.85;
+			white-space: nowrap;
+			font-variant-numeric: tabular-nums;
+		}
+
+		.parent-link {
+			all: unset;
+			cursor: pointer;
+			color: var(--vscode-textLink-foreground);
+			text-decoration: underline;
+			margin-right: 8px;
+		}
+
+		.diff-view {
+			margin-top: 10px;
+			border: 1px solid var(--vscode-panel-border);
+			border-radius: 2px;
+			overflow: hidden;
+		}
+
+		.diff-view-title {
+			padding: 6px 8px;
+			font-size: 0.8em;
+			opacity: 0.85;
+			border-bottom: 1px solid var(--vscode-panel-border);
+			background: var(--vscode-editorWidget-background, var(--vscode-panel-background));
+		}
+
+		.diff-line {
+			margin: 0;
+			padding: 1px 8px;
+			white-space: pre-wrap;
+			word-break: break-word;
+			font-family: var(--vscode-editor-font-family);
+			font-size: 0.85em;
+			line-height: 1.45;
+		}
+
+		.diff-line.add {
+			background: var(--vscode-diffEditor-insertedLineBackground, rgba(46, 160, 67, 0.15));
+			color: var(--vscode-gitDecoration-addedResourceForeground, var(--vscode-editor-foreground));
+		}
+
+		.diff-line.del {
+			background: var(--vscode-diffEditor-removedLineBackground, rgba(248, 81, 73, 0.15));
+			color: var(--vscode-gitDecoration-deletedResourceForeground, var(--vscode-editor-foreground));
+		}
+
+		.diff-line.hunk {
+			background: var(--vscode-diffEditor-unchangedRegionBackground, var(--vscode-editorWidget-background, transparent));
+			color: var(--vscode-textLink-foreground);
+		}
+
+		.diff-line.meta {
+			opacity: 0.65;
 		}
 
 		@media (max-width: 760px) {
@@ -310,12 +493,23 @@ export function getWebviewHtml(webview: vscode.Webview, data: WebviewData): stri
 			<h1>Visual Git Graph</h1>
 			<div class="repo" id="repoPath">${initialRepoLabel}</div>
 		</div>
-		<button id="refresh" type="button">Refresh</button>
+		<button id="refresh" type="button" class="btn-subtle" title="Refresh graph">Refresh</button>
 	</header>
+	<div class="toolbar">
+		<input id="search" class="toolbar-input" type="text" placeholder="Search message, author, or hash" aria-label="Search commits" />
+		<select id="refFilter" class="toolbar-select" aria-label="Filter by branch or tag">
+			<option value="">All branches</option>
+		</select>
+		<button id="jumpHead" type="button" class="btn-subtle" title="Jump to HEAD commit">Jump to HEAD</button>
+	</div>
+	<div class="toolbar-status">
+		<div id="commitCount" style="opacity:0.8;font-size:0.85em;">${escapeHtml(initialStatus)}</div>
+		<button id="resetFilters" type="button" class="btn-subtle" hidden>Reset filters</button>
+	</div>
 	<div class="error" id="error"${errorHidden}>${data.error ? escapeHtml(data.error) : ''}</div>
 	<div class="layout">
 		<main class="graph-pane">
-			<div id="loading" class="loading"${loadingHidden}>${initialStatus}</div>
+			<div id="loading" class="loading" hidden></div>
 			<div id="graphCanvas">
 				<svg id="edges" aria-hidden="true"></svg>
 				<div id="rows"></div>
@@ -363,11 +557,27 @@ export function getWebviewHtml(webview: vscode.Webview, data: WebviewData): stri
 			var loading = document.getElementById('loading');
 			var refreshButton = document.getElementById('refresh');
 			var repoLabel = document.getElementById('repoPath');
+			var searchInput = document.getElementById('search');
+			var refFilter = document.getElementById('refFilter');
+			var jumpHeadButton = document.getElementById('jumpHead');
+			var commitCount = document.getElementById('commitCount');
+			var resetFiltersButton = document.getElementById('resetFilters');
+			var filteredCommits = [];
+			var currentDetail = null;
+			var activeDiffPath = '';
 
 			function escapeHtml(value) {
 				return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, function (character) {
 					return htmlReplacements[character];
 				});
+			}
+
+			function copyIcon() {
+				return '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4h2V2.5A1.5 1.5 0 0 1 7.5 1h5A1.5 1.5 0 0 1 14 2.5v7a1.5 1.5 0 0 1-1.5 1.5H10v2A1.5 1.5 0 0 1 8.5 15h-6A1.5 1.5 0 0 1 1 13.5v-8A1.5 1.5 0 0 1 2.5 4H4zm1 0h3.5A1.5 1.5 0 0 1 10 5.5V10h2.5a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.5-.5h-5a.5.5 0 0 0-.5.5V4zM2.5 5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h6a.5.5 0 0 0 .5-.5v-8a.5.5 0 0 0-.5-.5h-6z"/></svg>';
+			}
+
+			function checkIcon() {
+				return '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13.485 3.146a.5.5 0 0 1 .04.706l-7 8a.5.5 0 0 1-.737.02l-3.5-3.5a.5.5 0 1 1 .707-.707l3.12 3.12 6.644-7.594a.5.5 0 0 1 .706-.045z"/></svg>';
 			}
 
 			function laneColor(lane) {
@@ -426,6 +636,8 @@ export function getWebviewHtml(webview: vscode.Webview, data: WebviewData): stri
 			}
 
 			function resetDetails() {
+				currentDetail = null;
+				activeDiffPath = '';
 				details.className = 'detail-empty';
 				details.textContent = 'Select a commit to view its details.';
 			}
@@ -437,19 +649,89 @@ export function getWebviewHtml(webview: vscode.Webview, data: WebviewData): stri
 				}
 			}
 
+			function getRefValue(ref) {
+				return ref.kind + ':' + ref.name;
+			}
+
+			function getRefLabel(ref) {
+				if (ref.kind === 'head') {
+					return 'HEAD';
+				}
+				if (ref.kind === 'tag') {
+					return 'tag: ' + ref.name;
+				}
+				if (ref.kind === 'remote') {
+					return ref.name;
+				}
+				return ref.name;
+			}
+
+			function updateRefOptions() {
+				var selected = refFilter.value;
+				var seen = new Set();
+				var options = [];
+				commits.forEach(function (commit) {
+					(commit.refs || []).forEach(function (ref) {
+						if (ref.kind === 'head') {
+							return;
+						}
+						var value = getRefValue(ref);
+						if (seen.has(value)) {
+							return;
+						}
+						seen.add(value);
+						options.push({ value: value, label: getRefLabel(ref) });
+					});
+				});
+				options.sort(function (a, b) {
+					return a.label.localeCompare(b.label);
+				});
+				refFilter.innerHTML = '<option value="">All branches</option>' + options.map(function (option) {
+					return '<option value="' + escapeHtml(option.value) + '">' + escapeHtml(option.label) + '</option>';
+				}).join('');
+				if (selected && seen.has(selected)) {
+					refFilter.value = selected;
+				}
+			}
+
+			function commitMatches(commit) {
+				var query = (searchInput.value || '').trim().toLowerCase();
+				var refValue = refFilter.value;
+				if (refValue) {
+					var hasRef = (commit.refs || []).some(function (ref) {
+						return getRefValue(ref) === refValue;
+					});
+					if (!hasRef) {
+						return false;
+					}
+				}
+				if (!query) {
+					return true;
+				}
+				var haystack = [commit.message || '', commit.author || '', commit.hash || '', commit.shortHash || ''].join('\\n').toLowerCase();
+				return haystack.indexOf(query) !== -1;
+			}
+
+			function updateCount() {
+				commitCount.textContent = 'Showing ' + filteredCommits.length + ' of ' + commits.length + ' commits';
+				var hasFilters = !!((searchInput.value || '').trim() || refFilter.value);
+				resetFiltersButton.hidden = !(hasFilters && filteredCommits.length === 0);
+			}
+
 			function render() {
+				filteredCommits = commits.filter(commitMatches);
 				byHash = new Map();
 				indexByHash = new Map();
-				commits.forEach(function (commit, index) {
+				filteredCommits.forEach(function (commit, index) {
 					byHash.set(commit.hash, commit);
 					indexByHash.set(commit.hash, index);
 				});
 
-				var maxLane = commits.reduce(function (max, commit) {
+				var maxLane = filteredCommits.reduce(function (max, commit) {
 					return Math.max(max, commit.lane || 0);
 				}, 0);
 				var width = 24 + (maxLane + 1) * 30;
-				var height = commits.length * ROW_HEIGHT;
+				var height = filteredCommits.length * ROW_HEIGHT;
 
 				document.documentElement.style.setProperty('--graph-width', width + 'px');
 				edges.setAttribute('width', String(width));
@@ -459,7 +741,7 @@ export function getWebviewHtml(webview: vscode.Webview, data: WebviewData): stri
 				var paths = '';
 				var nodes = '';
 
-				commits.forEach(function (commit, index) {
+				filteredCommits.forEach(function (commit, index) {
 					var childY = index * ROW_HEIGHT + ROW_HEIGHT / 2;
 					var color = laneColor(commit.lane);
 					var childX = laneX(commit.lane);
@@ -494,42 +776,70 @@ export function getWebviewHtml(webview: vscode.Webview, data: WebviewData): stri
 
 				edges.innerHTML = paths + nodes;
 
-				rows.innerHTML = commits.map(function (commit) {
-					var badges = (commit.refs || []).map(function (ref) {
-						var kind = ref.kind === 'head' ? 'head' : ref.kind === 'tag' ? 'tag' : ref.kind === 'remote' ? 'remote' : 'branch';
-						return '<span class="badge ' + kind + '" title="' + escapeHtml(ref.kind) + '">' + escapeHtml(ref.name) + '</span>';
+				if (filteredCommits.length === 0) {
+					if (commits.length === 0) {
+						rows.innerHTML = '<div class="loading">No commits to display yet.</div>';
+					} else {
+						rows.innerHTML = '<div class="loading">No commits match the current filters. Use “Reset filters” to show all commits.</div>';
+					}
+				} else {
+					rows.innerHTML = filteredCommits.map(function (commit) {
+						var badges = (commit.refs || []).map(function (ref) {
+							var kind = ref.kind === 'head' ? 'head' : ref.kind === 'tag' ? 'tag' : ref.kind === 'remote' ? 'remote' : 'branch';
+							return '<span class="badge ' + kind + '" title="' + escapeHtml(ref.kind) + '">' + escapeHtml(ref.name) + '</span>';
+						}).join('');
+						return '<div class="commit-row" tabindex="0" role="button" data-hash="' + escapeHtml(commit.hash) + '">' +
+							'<div class="message" title="' + escapeHtml(commit.message) + '">' + escapeHtml(commit.message) + '</div>' +
+							'<div class="meta">' +
+								'<span class="hash" title="' + escapeHtml(commit.hash) + '">' + escapeHtml(commit.shortHash) + '</span>' +
+								'<span>' + escapeHtml(commit.author) + '</span>' +
+								'<span title="' + escapeHtml(formatExact(commit.date)) + '">' + escapeHtml(formatDate(commit.date)) + '</span>' +
+							'</div>' +
+							'<div class="badges">' + badges + '</div>' +
+						'</div>';
 					}).join('');
-					return '<div class="commit-row" tabindex="0" role="button" data-hash="' + escapeHtml(commit.hash) + '">' +
-						'<div class="message" title="' + escapeHtml(commit.message) + '">' + escapeHtml(commit.message) + '</div>' +
-						'<div class="meta">' +
-							'<span class="hash" title="' + escapeHtml(commit.hash) + '">' + escapeHtml(commit.shortHash) + '</span>' +
-							'<span>' + escapeHtml(commit.author) + '</span>' +
-							'<span title="' + escapeHtml(formatExact(commit.date)) + '">' + escapeHtml(formatDate(commit.date)) + '</span>' +
-						'</div>' +
-						'<div class="badges">' + badges + '</div>' +
-					'</div>';
-				}).join('');
+				}
 
+				updateCount();
 				if (selectedHash && byHash.has(selectedHash)) {
 					markSelected(selectedHash);
-				} else {
-					selectedHash = null;
-					resetDetails();
 				}
 			}
 
+			function renderFileStats(file) {
+				if (file.binary) {
+					return 'binary';
+				}
+				var additions = typeof file.additions === 'number' ? file.additions : 0;
+				var deletions = typeof file.deletions === 'number' ? file.deletions : 0;
+				return '+' + additions + ' / -' + deletions;
+			}
+
 			function renderDetails(detail) {
+				currentDetail = detail;
 				var files = detail.files.length
 					? '<ul class="file-list">' + detail.files.map(function (file) {
-						return '<li><span class="file-status">' + escapeHtml(file.status) + '</span><span>' + escapeHtml(file.path) + '</span></li>';
-					}).join('') + '</ul>'
+						var label = escapeHtml(file.path) + (file.oldPath ? ' <span style="opacity:0.75;">(from ' + escapeHtml(file.oldPath) + ')</span>' : '');
+						return '<li><button type="button" class="file-link" data-file-path="' + escapeHtml(file.path) + '" title="View diff for ' + escapeHtml(file.path) + '">' +
+							'<span class="file-status">' + escapeHtml(file.status) + '</span>' +
+							'<span class="file-path">' + label + '</span>' +
+							'<span class="file-stats">' + escapeHtml(renderFileStats(file)) + '</span>' +
+						'</button></li>';
+					}).join('') + '</ul>' +
+					'<div id="fileDiff" class="detail-empty" style="margin-top:10px;padding:10px 0;">Select a file to view its diff.</div>'
 					: '<div class="detail-empty">No changed files.</div>';
 				var parents = detail.parents.length
-					? detail.parents.map(function (parent) { return escapeHtml(parent); }).join('<br />')
+					? detail.parents.map(function (parent) {
+						var short = parent.slice(0, 7);
+						return '<button type="button" class="parent-link" data-hash="' + escapeHtml(parent) + '" title="Open parent commit ' + escapeHtml(parent) + '">' + escapeHtml(short) + '</button>';
+					}).join('')
 					: '(none)';
 
 				details.className = '';
-				details.innerHTML = '<div class="detail-title">' + escapeHtml(detail.message.split('\\n')[0]) + '</div>' +
+				details.innerHTML = '<div style="display:flex;gap:8px;align-items:flex-start;justify-content:space-between;margin-bottom:16px;">' +
+						'<div class="detail-title" style="margin:0;">' + escapeHtml(detail.message.split('\\n')[0]) + '</div>' +
+						'<button id="copyHash" type="button" class="btn-icon" data-copy-hash="' + escapeHtml(detail.hash) + '" aria-label="Copy full commit hash" title="Copy full commit hash">' + copyIcon() + '<span>Copy</span></button>' +
+					'</div>' +
 					section('Commit', escapeHtml(detail.hash)) +
 					section('Parents', parents) +
 					section('Author', escapeHtml(detail.author + ' <' + detail.email + '>')) +
@@ -538,12 +848,67 @@ export function getWebviewHtml(webview: vscode.Webview, data: WebviewData): stri
 					section('Changed files', files);
 			}
 
-			function selectCommit(hash) {
-				if (!hash || !byHash.has(hash)) {
+			function renderDiffLines(diff) {
+				var lines = String(diff || '').replace(/\\r\\n/g, '\\n').split('\\n');
+				return lines.map(function (line) {
+					if (line === '') {
+						return '<div class="diff-line context"> </div>';
+					}
+					var kind = 'context';
+					if (line.indexOf('diff --git ') === 0 || line.indexOf('index ') === 0 || line.indexOf('--- ') === 0 || line.indexOf('+++ ') === 0 || line.indexOf('new file mode ') === 0 || line.indexOf('deleted file mode ') === 0 || line.indexOf('similarity index ') === 0 || line.indexOf('rename from ') === 0 || line.indexOf('rename to ') === 0 || line.indexOf('Binary files ') === 0) {
+						kind = 'meta';
+					} else if (line.indexOf('@@') === 0) {
+						kind = 'hunk';
+					} else if (line.charAt(0) === '+' && line.indexOf('+++ ') !== 0) {
+						kind = 'add';
+					} else if (line.charAt(0) === '-' && line.indexOf('--- ') !== 0) {
+						kind = 'del';
+					}
+					return '<div class="diff-line ' + kind + '">' + escapeHtml(line) + '</div>';
+				}).join('');
+			}
+
+			function renderFileDiff(hash, filePath, diff, errorMessage) {
+				if (!currentDetail || currentDetail.hash !== hash) {
 					return;
+				}
+				var target = document.getElementById('fileDiff');
+				if (!target) {
+					return;
+				}
+				activeDiffPath = filePath;
+				target.className = 'diff-view';
+				if (errorMessage) {
+					target.innerHTML = '<div class="diff-view-title">Diff: ' + escapeHtml(filePath) + '</div><div class="detail-empty">Unable to load diff: ' + escapeHtml(errorMessage) + '</div>';
+					return;
+				}
+				var content = diff || 'No diff output.';
+				target.innerHTML = '<div class="diff-view-title">Diff: ' + escapeHtml(filePath) + '</div>' + renderDiffLines(content);
+			}
+
+			function selectCommit(hash, options) {
+				if (!hash) {
+					return;
+				}
+				var commit = commits.find(function (item) { return item.hash === hash; });
+				if (!commit) {
+					details.className = 'detail-empty';
+					details.textContent = 'Commit ' + hash.slice(0, 7) + ' is not in the currently loaded graph. Refresh to reload commits.';
+					return;
+				}
+				if (!byHash.has(hash)) {
+					searchInput.value = '';
+					refFilter.value = '';
+					render();
 				}
 				selectedHash = hash;
 				markSelected(hash);
+				if (options && options.scroll) {
+					var row = rows.querySelector('[data-hash="' + hash.replace(/"/g, '\\"') + '"]');
+					if (row && row.scrollIntoView) {
+						row.scrollIntoView({ block: 'center' });
+					}
+				}
 				details.className = 'detail-empty';
 				details.textContent = 'Loading commit details…';
 				vscode.postMessage({ type: 'selectCommit', hash: hash });
@@ -576,10 +941,70 @@ export function getWebviewHtml(webview: vscode.Webview, data: WebviewData): stri
 				}
 			});
 
+			details.addEventListener('click', function (event) {
+				var copyButton = event.target.closest('[data-copy-hash]');
+				if (copyButton) {
+					var hash = copyButton.getAttribute('data-copy-hash');
+					if (hash) {
+						vscode.postMessage({ type: 'copyHash', hash: hash });
+					}
+					return;
+				}
+				var parentButton = event.target.closest('.parent-link');
+				if (parentButton) {
+					var parentHash = parentButton.getAttribute('data-hash');
+					if (parentHash) {
+						selectCommit(parentHash, { scroll: true });
+					}
+					return;
+				}
+				var fileButton = event.target.closest('.file-link');
+				if (fileButton && currentDetail) {
+					var filePath = fileButton.getAttribute('data-file-path');
+					if (filePath) {
+						var target = document.getElementById('fileDiff');
+						if (target) {
+							target.className = 'detail-empty';
+							target.textContent = 'Loading diff for ' + filePath + '…';
+						}
+						vscode.postMessage({ type: 'getFileDiff', hash: currentDetail.hash, path: filePath });
+					}
+				}
+			});
+
 			refreshButton.addEventListener('click', function () {
 				refreshButton.disabled = true;
 				refreshButton.textContent = 'Refreshing…';
 				vscode.postMessage({ type: 'refresh' });
+			});
+
+			searchInput.addEventListener('input', function () {
+				render();
+			});
+
+			refFilter.addEventListener('change', function () {
+				render();
+			});
+
+			resetFiltersButton.addEventListener('click', function () {
+				searchInput.value = '';
+				refFilter.value = '';
+				render();
+			});
+
+			jumpHeadButton.addEventListener('click', function () {
+				var headCommit = commits.find(function (commit) {
+					return (commit.refs || []).some(function (ref) { return ref.kind === 'head'; });
+				});
+				if (!headCommit) {
+					return;
+				}
+				if (!commitMatches(headCommit)) {
+					searchInput.value = '';
+					refFilter.value = '';
+					render();
+				}
+				selectCommit(headCommit.hash, { scroll: true });
 			});
 
 			window.addEventListener('message', function (event) {
@@ -599,13 +1024,43 @@ export function getWebviewHtml(webview: vscode.Webview, data: WebviewData): stri
 						loading.hidden = true;
 						refreshButton.disabled = false;
 						refreshButton.textContent = 'Refresh';
+						updateRefOptions();
 						render();
-						if (selectedHash && byHash.has(selectedHash)) {
+						if (selectedHash && commits.some(function (c) { return c.hash === selectedHash; })) {
 							selectCommit(selectedHash);
+						} else {
+							selectedHash = null;
+							resetDetails();
 						}
 					} else if (message.type === 'details') {
 						if (message.detail && message.hash === selectedHash) {
 							renderDetails(message.detail);
+						}
+					} else if (message.type === 'fileDiff') {
+						renderFileDiff(message.hash, message.path, message.diff || '', message.error || '');
+					} else if (message.type === 'copyHashResult') {
+						var copyButton = document.getElementById('copyHash');
+						if (copyButton) {
+							if (message.ok) {
+								copyButton.innerHTML = checkIcon() + '<span>Copied</span>';
+								copyButton.setAttribute('title', 'Copied full commit hash');
+								setTimeout(function () {
+									var current = document.getElementById('copyHash');
+									if (current) {
+										current.innerHTML = copyIcon() + '<span>Copy</span>';
+										current.setAttribute('title', 'Copy full commit hash');
+									}
+								}, 1500);
+							} else {
+								copyButton.innerHTML = copyIcon() + '<span>Copy failed</span>';
+								setTimeout(function () {
+									var current = document.getElementById('copyHash');
+									if (current) {
+										current.innerHTML = copyIcon() + '<span>Copy</span>';
+										current.setAttribute('title', 'Copy full commit hash');
+									}
+								}, 1500);
+							}
 						}
 					} else if (message.type === 'error') {
 						settled = true;
@@ -619,12 +1074,14 @@ export function getWebviewHtml(webview: vscode.Webview, data: WebviewData): stri
 
 			try {
 				repoLabel.textContent = buildRepoLabel();
+				updateRefOptions();
 				render();
 				if (initialError) {
 					settled = true;
 					showError(initialError);
 				} else if (commits.length > 0) {
 					settled = true;
+					errorBox.hidden = true;
 					loading.hidden = true;
 				} else {
 					settled = true;
