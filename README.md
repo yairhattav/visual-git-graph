@@ -1,91 +1,102 @@
-# Visual Git Graph
+﻿# Visual Git Graph
 
-An open-source, interactive Git commit graph visualizer for Visual Studio Code.
+An open-source Visual Studio Code extension for exploring Git history as an interactive graph inside a VS Code Webview.
 
-Visual Git Graph makes repository history easier to understand than terminal output alone. Instead of reading a long `git log`, you can explore branches, merges, tags, and commits in a focused graph view inside VS Code.
+## Overview
 
-> **Project status:** early development. The extension now provides a working interactive graph, branch/HEAD badges, commit details, and a refresh action. Filtering and deeper analysis features are still on the roadmap.
+Visual Git Graph helps you understand a repository's history without leaving VS Code. It reads commit history from the active Git repository and shows it in a theme-aware graph view.
 
-## Features and Roadmap
+- **Visual commit graph:** Renders commits with branch/merge lines and commit nodes.
+- **Branch/HEAD context:** Shows branch, tag, remote, and `HEAD` badges, plus the active repository/project in the header.
+- **Commit details:** Click a commit to view full hash, parents, author, date, message, and changed files.
+- **Diff inspection:** Changed files show status (`A`, `M`, `D`, `R`) and `+added / -deleted` stats; click a file to view its diff.
+- **Navigation and filtering:** Search by message/author/hash, filter by branch/ref, jump to `HEAD`, click parent hashes, and copy a commit hash.
+- **Refresh and theme support:** Reload the graph on demand and use VS Code theme variables (`--vscode-*`) for light/dark theme compatibility.
 
-- Interactive commit graph with branches, tags, and merge connections
-- Branch, remote, tag, and HEAD badges on each commit
-- Commit details with full hash, parents, author, date, message, and changed files
-- Refresh button to reload the current repository
-- Planned: filtering by branch, author, date range, and commit message or hash
-- Planned: visual indicators for large or unusual commits
+## Install and Run Locally
 
-## Requirements
+### Prerequisites
 
 - [Visual Studio Code](https://code.visualstudio.com/) 1.148 or newer
 - [Node.js](https://nodejs.org/) and npm
-- [Git](https://git-scm.com/) installed and available in your `PATH`
+- [Git](https://git-scm.com/) available in your `PATH`
 
-## Local Setup
+### 1. Clone and open the repository
 
-1. Clone the repository:
+```bash
+git clone https://github.com/yairhattav/visual-git-graph.git
+cd visual-git-graph
+```
 
-   ```bash
-   git clone https://github.com/yairhattav/visual-git-graph.git
-   cd visual-git-graph
+Open the `visual-git-graph` folder in VS Code.
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+### 3. Compile the extension
+
+```bash
+npm run compile
+```
+
+This runs type checking, linting, and the esbuild bundle. For active development, you can use:
+
+```bash
+npm run watch
+```
+
+### 4. Run in VS Code (Extension Development Host)
+
+1. Open the repository in VS Code.
+2. Press `F5` (or run **Run and Debug: Run Extension**).
+3. VS Code launches an **Extension Development Host** window with the extension loaded.
+4. In that window, open a folder that contains a Git repository.
+5. Open the Command Palette (`Ctrl+Shift+P` / `F1`, or `Cmd+Shift+P` on macOS) and run:
+
+   ```text
+   Visual Git Graph: Open Graph
    ```
 
-2. Install dependencies:
+The graph will load for the active workspace repository. If there is no workspace, no Git repository, or no commits yet, the panel shows a clear status message instead of a blank screen.
 
-   ```bash
-   npm install
-   ```
+### Packaging
 
-3. Build the extension:
+This repository includes a production build script:
 
-   ```bash
-   npm run compile
-   ```
+```bash
+npm run package
+```
 
-   For active development, use `npm run watch` to rebuild on changes.
+`npm run package` creates a production extension bundle; it does not create a `.vsix` installer by itself. There is currently no `vsce` packaging script in `package.json`.
 
-4. Open the repository folder in VS Code.
+## Development
 
-## Debugging the Extension (F5)
+Useful scripts:
 
-1. Open the repository in VS Code and install the recommended extensions when prompted.
-2. Press `F5`, or run **Debug: Start Debugging** from the Run and Debug view.
-3. VS Code runs the default build task and opens a new **Extension Development Host** window with the extension loaded.
-4. In that window, open the Command Palette (`Ctrl+Shift+P` on Windows/Linux, `Cmd+Shift+P` on macOS) and run **Visual Git Graph: Open Graph** to open the graph for the active workspace repository.
-5. Set breakpoints in `src/extension.ts` to debug extension activation and command behavior.
-6. After changing code, rerun the debug session or reload the Extension Development Host window to load the rebuilt extension.
-
-The launch configuration and build tasks are defined in `.vscode/launch.json` and `.vscode/tasks.json`.
+```bash
+npm run compile      # Type-check, lint, and build
+npm run watch        # Watch TypeScript/esbuild during development
+npm run check-types  # TypeScript type check only
+npm run lint         # ESLint
+npm test             # Compile tests + build + lint + run extension tests
+```
 
 ## Testing
 
-Run the full check and integration test suite:
+Run the full test flow:
 
 ```bash
 npm test
 ```
 
-The `pretest` script compiles the tests, bundles the extension, and runs lint before `@vscode/test-cli` launches the tests in a VS Code instance. Test files live in `src/test/` and match `*.test.ts`.
-
-You can also run individual checks:
-
-```bash
-npm run check-types
-npm run lint
-```
-
-To run tests from the Testing view, start the `watch` task or `npm run watch-tests` first so changes compile into `out/test`.
+Test files live in `src/test/` and run through `@vscode/test-cli` / `@vscode/test-electron`.
 
 ## Contributing
 
-Contributions are welcome. Before opening a pull request:
-
-1. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow and pull request expectations.
-2. Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
-3. Run `npm run check-types`, `npm run lint`, and `npm test`.
-4. Keep changes focused, and include tests or documentation updates when behavior changes.
-
-Use GitHub issues for bug reports and feature proposals. For larger changes, open an issue first so the approach can be discussed.
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and follow the [Code of Conduct](CODE_OF_CONDUCT.md) before opening an issue or pull request.
 
 ## License
 
