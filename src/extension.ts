@@ -1,26 +1,224 @@
-// The module 'vscode' contains the VS Code extensibility API
-// Import the module and reference it with the alias vscode in your code below
+import * as path from 'path';
 import * as vscode from 'vscode';
+import {
+	findRepository,
+	readCommitDetail,
+	readCommits,
+	readHeadLabel,
+	UserFacingError,
+	GitCommit,
+} from './gitGraph';
+import { getWebviewHtml, WebviewData } from './graphWebview';
 
-// This method is called when your extension is activated
-// Your extension is activated the very first time the command is executed
-export function activate(context: vscode.ExtensionContext) {
-
-	// Use the console to output diagnostic information (console.log) and errors (console.error)
-	// This line of code will only be executed once when your extension is activated
-	console.log('Congratulations, your extension "visual-git-graph" is now active!');
-
-	// The command has been defined in the package.json file
-	// Now provide the implementation of the command with registerCommand
-	// The commandId parameter must match the command field in package.json
-	const disposable = vscode.commands.registerCommand('visual-git-graph.helloWorld', () => {
-		// The code you place here will be executed every time your command is executed
-		// Display a message box to the user
-		vscode.window.showInformationMessage('Hello World from Visual Git Graph!');
-	});
-
-	context.subscriptions.push(disposable);
+interface UpdateMessage {
+	type: 'update';
+	commits: GitCommit[];
+	repoPath: string;
+	projectName: string;
+	head: string;
 }
 
-// This method is called when your extension is deactivated
-export function deactivate() {}
+let currentPanel: vscode.WebviewPanel | undefined;
+let currentRepoPath: string | undefined;
+let lastUpdate: UpdateMessage | undefined;
+let outputChannel: vscode.OutputChannel | undefined;
+
+function getOutputChannel(): vscode.OutputChannel {
+	if (!outputChannel) {
+		outputChannel = vscode.window.createOutputChannel('Visual Git Graph');
+	}
+	return outputChannel;
+}
+
+function log(message: string): void {
+	const timestamp = new Date().toISOString();
+	getOutputChannel().appendLine(`[${timestamp}] ${message}`);
+}
+
+function toMessage(error: unknown): string {
+	if (error instanceof UserFacingError) {
+		return error.message;
+	}
+	if (error instanceof Error && error.message) {
+		return error.message;
+	}
+	return 'Something went wrong while reading the repository.';
+}
+
+function getCandidatePaths(): string[] {
+	const paths: string[] = [];
+	const activeUri = vscode.window.activeTextEditor?.document.uri;
+
+	if (activeUri && activeUri.scheme === 'file') {
+		const folder = vscode.workspace.getWorkspaceFolder(activeUri);
+		paths.push(folder ? folder.uri.fsPath : path.dirname(activeUri.fsPath));
+	}
+
+	for (const folder of vscode.workspace.workspaceFolders ?? []) {
+		if (!paths.includes(folder.uri.fsPath)) {
+			paths.push(folder.uri.fsPath);
+		}
+	}
+
+	return paths;
+}
+
+async function refresh(panel: vscode.WebviewPanel): Promise<void> {
+	try {
+		const candidates = getCandidatePaths();
+		log(`Refreshing graph. Candidates: ${candidates.length ? candidates.join(' | ') : '(none)'}`);
+		const location = await findRepository(candidates);
+		currentRepoPath = location.repositoryPath;
+		log(`Repository resolved: workspace="${location.workspacePath}" repo="${location.repositoryPath}"`);
+		const [commits, head] = await Promise.all([
+			readCommits(location.repositoryPath),
+			readHeadLabel(location.repositoryPath),
+		]);
+		lastUpdate = {
+			type: 'update',
+			commits,
+			repoPath: location.repositoryPath,
+			projectName: path.basename(location.workspacePath),
+			head,
+		};
+		panel.title = `Visual Git Graph: ${lastUpdate.projectName}`;
+		log(`Loaded ${commits.length} commit(s) for "${lastUpdate.projectName}" (HEAD: ${head}).`);
+		await panel.webview.postMessage(lastUpdate);
+	} catch (error) {
+		const message = toMessage(error);
+		currentRepoPath = undefined;
+		lastUpdate = undefined;
+		log(`Refresh failed: ${message}`);
+		if (error instanceof Error && error.stack) {
+			log(error.stack);
+		}
+		await panel.webview.postMessage({ type: 'error', message });
+	}
+}
+
+async function handleMessage(panel: vscode.WebviewPanel, message: unknown): Promise<void> {
+	if (!message || typeof message !== 'object') {
+		return;
+	}
+
+	const data = message as { type?: unknown; hash?: unknown; message?: unknown };
+	if (typeof data.type !== 'string') {
+		return;
+	}
+
+	if (data.type === 'ready') {
+		log('Webview reported ready.');
+		if (lastUpdate) {
+			await panel.webview.postMessage(lastUpdate);
+		}
+		return;
+	}
+
+	if (data.type === 'refresh') {
+		log('Refresh requested from webview.');
+		await refresh(panel);
+		return;
+	}
+
+	if (data.type === 'selectCommit') {
+		if (typeof data.hash !== 'string') {
+			return;
+		}
+		try {
+			if (!currentRepoPath) {
+				throw new UserFacingError('Open a Git repository before selecting a commit.');
+			}
+			const detail = await readCommitDetail(currentRepoPath, data.hash);
+			await panel.webview.postMessage({ type: 'details', hash: data.hash, detail });
+		} catch (error) {
+			const message = toMessage(error);
+			log(`Commit details failed for ${data.hash}: ${message}`);
+			await panel.webview.postMessage({ type: 'error', message });
+		}
+		return;
+	}
+
+	if (data.type === 'webviewError') {
+		const detail = typeof data.message === 'string' ? data.message : 'Unknown webview error';
+		log(`Webview error: ${detail}`);
+	}
+}
+
+export function activate(context: vscode.ExtensionContext): void {
+	const openGraph = vscode.commands.registerCommand('visual-git-graph.openGraph', async () => {
+		let initialData: WebviewData;
+		try {
+			const candidates = getCandidatePaths();
+			log(`Open Graph requested. Candidates: ${candidates.length ? candidates.join(' | ') : '(none)'}`);
+			const location = await findRepository(candidates);
+			currentRepoPath = location.repositoryPath;
+			log(`Repository resolved: workspace="${location.workspacePath}" repo="${location.repositoryPath}"`);
+			const [commits, head] = await Promise.all([
+				readCommits(location.repositoryPath),
+				readHeadLabel(location.repositoryPath),
+			]);
+			initialData = {
+				commits,
+				repoPath: location.repositoryPath,
+				projectName: path.basename(location.workspacePath),
+				head,
+			};
+			lastUpdate = {
+				type: 'update',
+				commits,
+				repoPath: initialData.repoPath,
+				projectName: initialData.projectName ?? '',
+				head: initialData.head ?? '',
+			};
+			log(`Loaded ${commits.length} commit(s) for "${initialData.projectName}" (HEAD: ${head}).`);
+		} catch (error) {
+			const message = toMessage(error);
+			currentRepoPath = undefined;
+			lastUpdate = undefined;
+			initialData = { commits: [], repoPath: '', error: message };
+			log(`Open Graph failed: ${message}`);
+			if (error instanceof Error && error.stack) {
+				log(error.stack);
+			}
+			getOutputChannel().show(true);
+		}
+
+		if (currentPanel) {
+			currentPanel.reveal(currentPanel.viewColumn ?? vscode.ViewColumn.One);
+			if (initialData.error) {
+				currentPanel.title = 'Visual Git Graph';
+				await currentPanel.webview.postMessage({ type: 'update', commits: [], repoPath: '', projectName: '', head: '' });
+				await currentPanel.webview.postMessage({ type: 'error', message: initialData.error });
+			} else if (lastUpdate) {
+				await currentPanel.webview.postMessage(lastUpdate);
+			}
+			return;
+		}
+
+		const panel = vscode.window.createWebviewPanel('visualGitGraph', 'Visual Git Graph', vscode.ViewColumn.One, {
+			enableScripts: true,
+			retainContextWhenHidden: true,
+		});
+		currentPanel = panel;
+
+		panel.onDidDispose(() => {
+			currentPanel = undefined;
+			currentRepoPath = undefined;
+			lastUpdate = undefined;
+		});
+
+		panel.webview.onDidReceiveMessage(async (message) => {
+			await handleMessage(panel, message);
+		});
+
+		if (!initialData.error && initialData.projectName) {
+			panel.title = `Visual Git Graph: ${initialData.projectName}`;
+		}
+		panel.webview.html = getWebviewHtml(panel.webview, initialData);
+		log(`Webview opened for ${initialData.projectName || 'error state'}.`);
+	});
+
+	context.subscriptions.push(openGraph, getOutputChannel());
+}
+
+export function deactivate(): void {}
