@@ -20,6 +20,10 @@ export interface GitCommit {
 export interface ChangedFile {
 	status: string;
 	path: string;
+	oldPath?: string;
+	additions: number | null;
+	deletions: number | null;
+	binary: boolean;
 }
 
 export interface CommitDetail {
@@ -320,8 +324,8 @@ export async function readCommits(repoPath: string): Promise<GitCommit[]> {
 	return layoutCommits(commits);
 }
 
-function parseChangedFiles(output: string): ChangedFile[] {
-	const files: ChangedFile[] = [];
+function parseNameStatus(output: string): Map<string, ChangedFile> {
+	const files = new Map<string, ChangedFile>();
 	for (const line of output.split(/\r?\n/)) {
 		if (!line) {
 			continue;
@@ -330,12 +334,92 @@ function parseChangedFiles(output: string): ChangedFile[] {
 		if (parts.length < 2) {
 			continue;
 		}
-		files.push({
-			status: parts[0],
-			path: parts.slice(1).join(' → '),
+		const status = parts[0].trim();
+		const isRenameOrCopy = /^[RC]/.test(status);
+		const oldPath = isRenameOrCopy && parts.length >= 3 ? parts[1] : undefined;
+		const filePath = isRenameOrCopy && parts.length >= 3 ? parts[2] : parts.slice(1).join('\t');
+		const key = oldPath ? `${oldPath}\t${filePath}` : filePath;
+		files.set(key, {
+			status,
+			path: filePath,
+			oldPath,
+			additions: null,
+			deletions: null,
+			binary: false,
 		});
 	}
 	return files;
+}
+
+function parseNumstat(output: string): Map<string, { additions: number | null; deletions: number | null; binary: boolean; oldPath?: string; path: string }> {
+	const stats = new Map<string, { additions: number | null; deletions: number | null; binary: boolean; oldPath?: string; path: string }>();
+	for (const line of output.split(/\r?\n/)) {
+		if (!line) {
+			continue;
+		}
+		const parts = line.split('\t');
+		if (parts.length < 3) {
+			continue;
+		}
+		const binary = parts[0] === '-' || parts[1] === '-';
+		const additions = binary ? null : Number.parseInt(parts[0], 10);
+		const deletions = binary ? null : Number.parseInt(parts[1], 10);
+		const rawPath = parts.slice(2).join('\t');
+		const renameMatch = rawPath.match(/^(.*)\{(.*) => (.*)\}(.*)$/);
+		let filePath = rawPath;
+		let oldPath: string | undefined;
+		if (renameMatch) {
+			oldPath = `${renameMatch[1]}${renameMatch[2]}${renameMatch[4]}`;
+			filePath = `${renameMatch[1]}${renameMatch[3]}${renameMatch[4]}`;
+		} else if (rawPath.includes(' => ')) {
+			const renameParts = rawPath.split(' => ');
+			oldPath = renameParts[0];
+			filePath = renameParts.slice(1).join(' => ');
+		}
+		const key = oldPath ? `${oldPath}\t${filePath}` : filePath;
+		stats.set(key, {
+			additions: Number.isFinite(additions as number) ? additions : null,
+			deletions: Number.isFinite(deletions as number) ? deletions : null,
+			binary,
+			oldPath,
+			path: filePath,
+		});
+	}
+	return stats;
+}
+
+function mergeChangedFiles(nameStatusOutput: string, numstatOutput: string): ChangedFile[] {
+	const byName = parseNameStatus(nameStatusOutput);
+	const byNum = parseNumstat(numstatOutput);
+	const merged: ChangedFile[] = [];
+
+	for (const [key, file] of byName) {
+		const stat = byNum.get(key) ?? byNum.get(file.path);
+		if (stat) {
+			file.additions = stat.additions;
+			file.deletions = stat.deletions;
+			file.binary = stat.binary;
+			if (!file.oldPath && stat.oldPath) {
+				file.oldPath = stat.oldPath;
+			}
+		}
+		merged.push(file);
+		byNum.delete(key);
+		byNum.delete(file.path);
+	}
+
+	for (const [key, stat] of byNum) {
+		merged.push({
+			status: 'M',
+			path: stat.path,
+			oldPath: stat.oldPath,
+			additions: stat.additions,
+			deletions: stat.deletions,
+			binary: stat.binary,
+		});
+	}
+
+	return merged;
 }
 
 export async function readCommitDetail(repoPath: string, hash: string): Promise<CommitDetail> {
@@ -356,11 +440,20 @@ export async function readCommitDetail(repoPath: string, hash: string): Promise<
 	}
 
 	const parents = parts[1] ? parts[1].split(/\s+/).filter(Boolean) : [];
-	let diffOutput: string;
+	let nameStatusOutput = '';
+	let numstatOutput = '';
 	try {
-		diffOutput = parents.length > 1
-			? await runGit(['diff-tree', '--no-commit-id', '--name-status', '-r', parents[0], hash], repoPath)
-			: await runGit(['diff-tree', '--root', '--no-commit-id', '--name-status', '-r', hash], repoPath);
+		if (parents.length > 1) {
+			[nameStatusOutput, numstatOutput] = await Promise.all([
+				runGit(['diff-tree', '--no-commit-id', '--name-status', '-r', '-M', parents[0], hash], repoPath),
+				runGit(['diff-tree', '--no-commit-id', '--numstat', '-r', '-M', parents[0], hash], repoPath),
+			]);
+		} else {
+			[nameStatusOutput, numstatOutput] = await Promise.all([
+				runGit(['diff-tree', '--root', '--no-commit-id', '--name-status', '-r', '-M', hash], repoPath),
+				runGit(['diff-tree', '--root', '--no-commit-id', '--numstat', '-r', '-M', hash], repoPath),
+			]);
+		}
 	} catch {
 		throw new UserFacingError('Unable to read the changed files for this commit.');
 	}
@@ -372,6 +465,37 @@ export async function readCommitDetail(repoPath: string, hash: string): Promise<
 		email: parts[3],
 		date: parts[4],
 		message: parts.slice(5).join(FIELD).replace(/\s+$/, ''),
-		files: parseChangedFiles(diffOutput),
+		files: mergeChangedFiles(nameStatusOutput, numstatOutput),
 	};
+}
+
+export async function readCommitFileDiff(repoPath: string, hash: string, filePath: string): Promise<string> {
+	if (!/^[0-9a-f]{7,40}$/i.test(hash)) {
+		throw new UserFacingError('Invalid commit hash.');
+	}
+	if (!filePath || filePath.includes('\0')) {
+		throw new UserFacingError('Invalid file path.');
+	}
+
+	try {
+		const output = await runGit([
+			'show',
+			'--format=',
+			'--unified=3',
+			'--find-renames',
+			hash,
+			'--',
+			filePath,
+		], repoPath);
+		const trimmed = output.trim();
+		if (!trimmed) {
+			return 'No textual diff available for this file (it may be binary, empty, or unchanged in this comparison).';
+		}
+		return output.replace(/\r?\n$/, '');
+	} catch (error) {
+		if (error instanceof UserFacingError) {
+			throw error;
+		}
+		throw new UserFacingError('Unable to read the diff for this file.');
+	}
 }
