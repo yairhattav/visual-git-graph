@@ -7,6 +7,7 @@ export interface WebviewData {
 	projectName?: string;
 	head?: string;
 	error?: string;
+	viewMode?: 'panel' | 'sidebar';
 }
 
 function getNonce(): string {
@@ -26,6 +27,8 @@ function escapeHtml(value: string): string {
 		.replace(/"/g, '&quot;')
 		.replace(/'/g, '&#39;');
 }
+
+const openIconSvg = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13 1h2v5h-1V3.707L8.354 10.354l-.708-.708L13.293 2H13V1zM11 2H3v12h12V9h1v5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h8V2z"/></svg>';
 
 function buildInitialRepoLabel(data: WebviewData): string {
 	const parts: string[] = [];
@@ -55,6 +58,10 @@ export function getWebviewHtml(webview: vscode.Webview, data: WebviewData): stri
 			: 'Loading repository graph…';
 	const errorHidden = data.error ? '' : ' hidden';
 	const loadingHidden = data.error ? ' hidden' : '';
+	const bodyClass = data.viewMode === 'sidebar' ? ' class="sidebar-view"' : '';
+	const openAction = data.viewMode === 'sidebar'
+		? `<button id="openFull" type="button" class="btn-subtle btn-icon-only" title="Open graph in editor tab" aria-label="Open graph in editor tab">${openIconSvg}</button>`
+		: '';
 
 	return `<!DOCTYPE html>
 <html lang="en">
@@ -163,6 +170,59 @@ export function getWebviewHtml(webview: vscode.Webview, data: WebviewData): stri
 			height: 14px;
 			fill: currentColor;
 			flex: 0 0 auto;
+		}
+
+		.header-actions {
+			display: flex;
+			gap: 6px;
+			align-items: center;
+			flex: 0 0 auto;
+		}
+
+		.btn-icon-only {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			padding: 4px 6px;
+		}
+
+		.btn-icon-only svg {
+			width: 14px;
+			height: 14px;
+			fill: currentColor;
+		}
+
+		.sidebar-view header {
+			padding: 8px 10px;
+			gap: 8px;
+		}
+
+		.sidebar-view h1 {
+			font-size: 1em;
+		}
+
+		.sidebar-view .repo {
+			font-size: 0.75em;
+		}
+
+		.sidebar-view .toolbar,
+		.sidebar-view .toolbar-status {
+			padding-left: 10px;
+			padding-right: 10px;
+		}
+
+		.sidebar-view .detail-pane {
+			padding: 10px;
+		}
+
+		.sidebar-view .layout {
+			grid-template-columns: 1fr;
+			height: auto;
+		}
+
+		.sidebar-view .graph-pane {
+			border-right: 0;
+			border-bottom: 1px solid var(--vscode-panel-border);
 		}
 
 		.toolbar {
@@ -487,13 +547,16 @@ export function getWebviewHtml(webview: vscode.Webview, data: WebviewData): stri
 		}
 	</style>
 </head>
-<body>
+<body${bodyClass}>
 	<header>
 		<div>
 			<h1>Visual Git Graph</h1>
 			<div class="repo" id="repoPath">${initialRepoLabel}</div>
 		</div>
-		<button id="refresh" type="button" class="btn-subtle" title="Refresh graph">Refresh</button>
+		<div class="header-actions">
+			<button id="refresh" type="button" class="btn-subtle" title="Refresh graph">Refresh</button>
+			${openAction}
+		</div>
 	</header>
 	<div class="toolbar">
 		<input id="search" class="toolbar-input" type="text" placeholder="Search message, author, or hash" aria-label="Search commits" />
@@ -556,6 +619,7 @@ export function getWebviewHtml(webview: vscode.Webview, data: WebviewData): stri
 			var errorBox = document.getElementById('error');
 			var loading = document.getElementById('loading');
 			var refreshButton = document.getElementById('refresh');
+			var openFullButton = document.getElementById('openFull');
 			var repoLabel = document.getElementById('repoPath');
 			var searchInput = document.getElementById('search');
 			var refFilter = document.getElementById('refFilter');
@@ -977,6 +1041,12 @@ export function getWebviewHtml(webview: vscode.Webview, data: WebviewData): stri
 				refreshButton.textContent = 'Refreshing…';
 				vscode.postMessage({ type: 'refresh' });
 			});
+
+			if (openFullButton) {
+				openFullButton.addEventListener('click', function () {
+					vscode.postMessage({ type: 'openFullView' });
+				});
+			}
 
 			searchInput.addEventListener('input', function () {
 				render();

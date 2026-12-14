@@ -10,16 +10,45 @@
     "Other"
   ],
   "activationEvents": [
-    "onCommand:visual-git-graph.openGraph"
+    "onCommand:visual-git-graph.openGraph",
+    "onView:visualGitGraph.graph"
   ],
   "main": "./dist/extension.js",
   "contributes": {
     "commands": [
       {
         "command": "visual-git-graph.openGraph",
-        "title": "Visual Git Graph: Open Graph"
+        "title": "Visual Git Graph: Open Graph",
+        "icon": "$(link-external)"
       }
-    ]
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "visualGitGraph",
+          "title": "Visual Git Graph",
+          "icon": "media/visual-git-graph.svg"
+        }
+      ]
+    },
+    "views": {
+      "visualGitGraph": [
+        {
+          "id": "visualGitGraph.graph",
+          "name": "Commit Graph",
+          "type": "webview"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "visual-git-graph.openGraph",
+          "when": "view == visualGitGraph.graph",
+          "group": "navigation"
+        }
+      ]
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run package",
