@@ -2,20 +2,22 @@
 
 An open-source, interactive Git commit graph visualizer for Visual Studio Code.
 
-Visual Git Graph aims to make repository history easier to understand than terminal output alone. Instead of reading a long `git log`, you will be able to explore branches, merges, tags, and commits in a focused graph view inside VS Code.
+Visual Git Graph makes repository history easier to understand than terminal output alone. Instead of reading a long `git log`, you can explore branches, merges, tags, and commits in a focused graph view inside VS Code.
 
-> **Project status:** early development. The repository currently contains the VS Code extension scaffold and development tooling. The commit graph UI and Git inspection features described below are planned and are being built incrementally.
+> **Project status:** early development. The extension now provides a working interactive graph, branch/HEAD badges, commit details, and a refresh action. Filtering and deeper analysis features are still on the roadmap.
 
-## Planned Features
+## Features and Roadmap
 
 - Interactive commit graph with branches, tags, and merge connections
-- Filtering by branch, author, date range, and commit message or hash
-- Commit details with changed files and quick diff access
-- Visual indicators for large or unusual commits
+- Branch, remote, tag, and HEAD badges on each commit
+- Commit details with full hash, parents, author, date, message, and changed files
+- Refresh button to reload the current repository
+- Planned: filtering by branch, author, date range, and commit message or hash
+- Planned: visual indicators for large or unusual commits
 
 ## Requirements
 
-- [Visual Studio Code](https://code.visualstudio.com/) 1.150 or newer
+- [Visual Studio Code](https://code.visualstudio.com/) 1.148 or newer
 - [Node.js](https://nodejs.org/) and npm
 - [Git](https://git-scm.com/) installed and available in your `PATH`
 
@@ -49,7 +51,7 @@ Visual Git Graph aims to make repository history easier to understand than termi
 1. Open the repository in VS Code and install the recommended extensions when prompted.
 2. Press `F5`, or run **Debug: Start Debugging** from the Run and Debug view.
 3. VS Code runs the default build task and opens a new **Extension Development Host** window with the extension loaded.
-4. In that window, open the Command Palette (`Ctrl+Shift+P` on Windows/Linux, `Cmd+Shift+P` on macOS) and run **Hello World** to confirm the scaffold is working. Extension output appears in the Debug Console.
+4. In that window, open the Command Palette (`Ctrl+Shift+P` on Windows/Linux, `Cmd+Shift+P` on macOS) and run **Visual Git Graph: Open Graph** to open the graph for the active workspace repository.
 5. Set breakpoints in `src/extension.ts` to debug extension activation and command behavior.
 6. After changing code, rerun the debug session or reload the Extension Development Host window to load the rebuilt extension.
 
